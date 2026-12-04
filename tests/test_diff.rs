@@ -20,11 +20,11 @@ fn create_diff_zip(path: &std::path::Path) {
     zip.write_all(&fs::read("tests/data/syndata.csv").unwrap())
         .unwrap();
     zip.start_file("MDD/Diff_v2.2-v2.3.csv", options).unwrap();
-    zip.write_all(&fs::read("data/Diff_v2.2-v2.3.csv").unwrap())
+    zip.write_all(&fs::read("tests/data/diff/Diff_v2.2-v2.3.csv").unwrap())
         .unwrap();
     zip.start_file("MDD/Diff-AllChanges_v2.2-2.3.csv", options)
         .unwrap();
-    zip.write_all(&fs::read("data/Diff-AllChanges_v2.2-2.3.csv").unwrap())
+    zip.write_all(&fs::read("tests/data/diff/Diff-AllChanges_v2.2-2.3.csv").unwrap())
         .unwrap();
     zip.start_file("release.toml", options).unwrap();
     zip.write_all(&fs::read("tests/data/release.toml").unwrap())
@@ -39,8 +39,8 @@ fn parses_diff_samples_and_writes_gzip_and_plain_json() {
         .tempdir()
         .unwrap();
     let diff = DiffParser::parse_files(
-        std::path::Path::new("data/Diff_v2.2-v2.3.csv"),
-        std::path::Path::new("data/Diff-AllChanges_v2.2-2.3.csv"),
+        std::path::Path::new("tests/data/diff/Diff_v2.2-v2.3.csv"),
+        std::path::Path::new("tests/data/diff/Diff-AllChanges_v2.2-2.3.csv"),
         Some("2026-08-06".to_string()),
     )
     .unwrap();
@@ -79,9 +79,9 @@ fn diff_cli_defaults_to_gzip_output() {
         .args([
             "diff",
             "--input",
-            "data/Diff_v2.2-v2.3.csv",
+            "tests/data/diff/Diff_v2.2-v2.3.csv",
             "--all-changes",
-            "data/Diff-AllChanges_v2.2-2.3.csv",
+            "tests/data/diff/Diff-AllChanges_v2.2-2.3.csv",
             "--output",
             output.to_str().unwrap(),
         ])
@@ -98,14 +98,14 @@ fn appends_gzip_diffs_and_replaces_matching_version() {
         .tempdir()
         .unwrap();
     let first = DiffParser::parse_files(
-        std::path::Path::new("data/Diff_v2.0-v2.1.csv"),
-        std::path::Path::new("data/Diff-AllChanges_v2.0-v2.1.csv"),
+        std::path::Path::new("tests/data/diff/Diff_v2.0-v2.1.csv"),
+        std::path::Path::new("tests/data/diff/Diff-AllChanges_v2.0-v2.1.csv"),
         None,
     )
     .unwrap();
     let second = DiffParser::parse_files(
-        std::path::Path::new("data/Diff_v2.1-v2.2.csv"),
-        std::path::Path::new("data/Diff-AllChanges_v2.1-v2.2.csv"),
+        std::path::Path::new("tests/data/diff/Diff_v2.1-v2.2.csv"),
+        std::path::Path::new("tests/data/diff/Diff-AllChanges_v2.1-v2.2.csv"),
         None,
     )
     .unwrap();
@@ -120,8 +120,8 @@ fn appends_gzip_diffs_and_replaces_matching_version() {
     assert_eq!(loaded.data[1].version, "2.2");
 
     let replacement = DiffParser::parse_files(
-        std::path::Path::new("data/Diff_v2.1-v2.2.csv"),
-        std::path::Path::new("data/Diff-AllChanges_v2.1-v2.2.csv"),
+        std::path::Path::new("tests/data/diff/Diff_v2.1-v2.2.csv"),
+        std::path::Path::new("tests/data/diff/Diff-AllChanges_v2.1-v2.2.csv"),
         Some("2026-08-06".to_string()),
     )
     .unwrap();

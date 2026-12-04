@@ -1,0 +1,31 @@
+species_id,old_name,new_name,category,column,old_value,new_value
+1006938,,Meles_amurensis,added,,,
+1006947,,Murina_yadongensis,added,,,
+1006943,,Murina_beibengensis,added,,,
+1006942,,Murina_chayuensis,added,,,
+1006951,,Apomys_minor,added,,,
+1006944,,Murina_medogensis,added,,,
+1006939,,Neodon_konggordous,added,,,
+1006946,,Murina_rubella,added,,,
+1006945,,Murina_milinensis,added,,,
+1006948,,Myotis_himalaicus,added,,,
+1006941,,Neodon_minor,added,,,
+1006940,,Neodon_kulakangria,added,,,
+1006952,,Apomys_veluzi,added,,,
+1006937,,Cryptotis_floridanus,added,,,
+1006936,,Cryptotis_albujai,added,,,
+1006949,,Alionoctula_babu,added,,,
+1006950,,Apomys_crinitus,added,,,
+1005399,Myotis_dinellii,,removed,,,
+1004136,Cryptotis_evaristoi,,removed,,,
+1000907,Pithecia_inusta,,removed,,,
+1002141,Lemmus_lemmus,Lemmus_lemmus,changed,nominalNames,"lemmus (Linnaeus, 1758)|lemnus (O. F. Müller, 1776) [incorrect subsequent spelling]|norvagicus (Pallas, 1779) [not intended as a scientific name | not used as valid]|variegatulus (Pallas, 1779) [not intended as a scientific name]|borealis S. Nilsson, 1820 [nomen novum]|norvegicus Ranzani, 1820 [nomen novum]|borealis (Billberg, 1827) [nomen novum | preoccupied]|norwegicus Brants, 1827 [incorrect subsequent spelling]|lemurus (J. E. Gray, 1848) [incorrect subsequent spelling]|iterator (Gistel, 1850)|fossilis (Roger, 1882) [nomen nudum]|crassidens (Nehring, 1899)|chernovi Spitsyn, Bolotov, & Kondakov in Spitsyn, Bolotov, Kondakov, Klass, Mizin, Tomilova, Zubrii, & Gofarov, 2021","lemmus (Linnaeus, 1758)|lemnus (O. F. Müller, 1776) [incorrect subsequent spelling]|norvagicus (Pallas, 1779) [not intended as a scientific name | not used as valid]|variegatulus (Pallas, 1779) [not intended as a scientific name]|borealis S. Nilsson, 1820 [nomen novum]|norvegicus Ranzani, 1820 [nomen novum]|borealis (Billberg, 1827) [nomen novum | preoccupied]|norwegicus Brants, 1827 [incorrect subsequent spelling]|itinerator (Gistel, 1848)|lemurus (J. E. Gray, 1848) [incorrect subsequent spelling]|fossilis (Roger, 1882) [nomen nudum]|crassidens (Nehring, 1899)|iterator (Ellerman & Morrison-Scott, 1951) [incorrect subsequent spelling | not used as valid]|chernovi Spitsyn, Bolotov, & Kondakov in Spitsyn, Bolotov, Kondakov, Klass, Mizin, Tomilova, Zubrii, & Gofarov, 2021"
+1004176,Cryptotis_venezuelensis,Cryptotis_venezuelensis,changed,superfamily,NA,Soricoidea
+1006252,Redunca_fulvorufula,Redunca_fulvorufula,changed,superfamily,NA,Bovoidea
+1000379,Phalanger_alexandrae,Phalanger_alexandrae,changed,suborder,Phalangeriformes,Phalangerida
+1000379,Phalanger_alexandrae,Phalanger_alexandrae,changed,superfamily,NA,Phalangeroidea
+1000419,Tolypeutes_matacus,Tolypeutes_matacus,changed,superfamily,NA,Dasypodoidea
+1000419,Tolypeutes_matacus,Tolypeutes_matacus,changed,nominalNames,"octodecimcinctus (G. I. Molina, 1782) [preoccupied]|matacus (A. G. Desmarest, 1804)|brachyurus (G. Fischer, 1814)|apar (A. G. Desmarest, 1822)|mataco (Lesson, 1842) [incorrect subsequent spelling]|conurus I. Geoffroy Saint-Hilaire, 1847|fossilis (Burmeister, 1866) [nomen nudum]|aparoides (P. Gervais, 1869) [nomen nudum]|muriei Garrod, 1878|bicinctus (G. Grandidier & Neveu-Lemaire, 1905)|pampaeus Frenguelli, 1921|globosus (Larrañaga, 1923)|matacos J. Yepes, 1928 [incorrect subsequent spelling]","octodecimcinctus (G. I. Molina, 1782) [preoccupied]|matacus (A. G. Desmarest, 1804)|brachyurus (G. Fischer, 1814)|apar (A. G. Desmarest, 1822)|mataco (Lesson, 1842) [incorrect subsequent spelling]|conurus I. Geoffroy Saint-Hilaire, 1847|fossilis (Burmeister, 1866) [nomen nudum]|aparoides (P. Gervais, 1869) [nomen nudum]|muriei Garrod, 1878|bicinctus (G. Grandidier & Neveu-Lemaire, 1905)|pampaeus Frenguelli, 1921|globosus (Larrañaga, 1923)|mataca Weber, 1928 [incorrect subsequent spelling]|matacos J. Yepes, 1928 [incorrect subsequent spelling]"
+1004571,Hipposideros_semoni,Hipposideros_semoni,changed,mainCommonName,Semon's Round-leaf Bat,Semon's Roundleaf Bat
+1004571,Hipposideros_semoni,Hipposideros_semoni,changed,suborder,Pteropodiformes,Yinpterochiroptera
+1004354,Uropsilus_investigator,Uropsilus_investigator,changed,superfamily,NA,Talpoidea
