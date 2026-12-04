@@ -203,7 +203,10 @@ impl MddArchive {
         let mut archive = self.open_file(zip_path);
         for i in 0..archive.len() {
             let mut file = archive.by_index(i).expect("Failed to get file by index");
-            let file_name = file.name().to_string();
+            // Skip entries whose names zip cannot decode.
+            let Ok(file_name) = file.name().map(|name| name.to_string()) else {
+                continue;
+            };
             if file_name.contains("MDD_v") && file_name.ends_with(".csv") {
                 let mut contents = String::new();
                 file.read_to_string(&mut contents)

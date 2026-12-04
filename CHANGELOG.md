@@ -2,7 +2,13 @@
 
 > NOTE: Early version history (<= 0.3.x) reconstructed retroactively from commit messages; some granular changes may be grouped.
 
-## [0.10.4] - Unreleased
+## [0.11.1] - Unreleased
+
+- Changed: Upgrade dependencies, including calamine 0.39, convert_case 0.12, imagesize 0.15, toml 1.2, and zip 9.
+- Fixed: Skip zip entries whose names cannot be decoded instead of failing.
+- Fixed: Diff tests use committed fixtures in `tests/data/diff`, so they pass on a clean checkout.
+
+## [0.11.0] - 2026-12-04
 
 - Added: Detect hybrid MIL images. Records gain `milSciName`, `hybridStatus` (`hybrid` for named crosses, `possible` when the description mentions a hybrid), and `hybridParentIds`.
 
