@@ -2,6 +2,10 @@
 
 > NOTE: Early version history (<= 0.3.x) reconstructed retroactively from commit messages; some granular changes may be grouped.
 
+## [0.10.4] - Unreleased
+
+- Added: Detect hybrid MIL images. Records gain `milSciName`, `hybridStatus` (`hybrid` for named crosses, `possible` when the description mentions a hybrid), and `hybridParentIds`.
+
 ## [0.10.0] - 2026-08-6
 
 - Added: Parse release diff CSV pairs with the `diff` subcommand.

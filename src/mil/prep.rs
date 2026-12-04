@@ -8,11 +8,13 @@
 use std::collections::HashMap;
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
+use std::sync::LazyLock;
 
 use calamine::{Data, Reader, open_workbook_auto};
 use flate2::read::GzDecoder;
 use glob::glob;
 use imagesize;
+use regex::Regex;
 use serde::{Deserialize, Serialize};
 use tar::Archive;
 use zip::ZipArchive;
@@ -30,6 +32,109 @@ pub struct MilMetadata {
     pub is_uncertain_identification: bool,
     pub mdd_id: Option<u32>,
     pub orientation: Option<String>,
+    /// Scientific name as written in MIL, with a cross shown as `×`
+    /// (e.g. `Ursus arctos × maritimus`).
+    #[serde(default)]
+    pub mil_sci_name: Option<String>,
+    /// `"hybrid"` when MIL names the image as a cross, `"possible"` when the
+    /// image is linked to one species but its description mentions a hybrid.
+    #[serde(default)]
+    pub hybrid_status: Option<String>,
+    /// MDD IDs of the parent species of a cross. Empty unless `hybrid_status`
+    /// is `"hybrid"`.
+    #[serde(default)]
+    pub hybrid_parent_ids: Vec<u32>,
+}
+
+pub const HYBRID_STATUS_HYBRID: &str = "hybrid";
+pub const HYBRID_STATUS_POSSIBLE: &str = "possible";
+
+/// Matches "hybrid", "hybrids", "hybridized", "hybridization", but not the
+/// species epithet "hybridus".
+static HYBRID_DESCRIPTION_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)\bhybrid(s|ized|ization)?\b").unwrap());
+
+/// Hybrid information derived from a MIL record.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct HybridInfo {
+    pub sci_name: Option<String>,
+    pub status: Option<String>,
+    pub parent_ids: Vec<u32>,
+}
+
+fn is_cross_token(token: &str) -> bool {
+    token == "x" || token == "×"
+}
+
+fn strip_uncertain(epithet: &str) -> &str {
+    epithet.strip_suffix('?').unwrap_or(epithet)
+}
+
+/// Detects hybrids from a MIL record.
+///
+/// A cross is written in the epithet column as `a x b` (or `a x Genus b`),
+/// e.g. genus `Ursus`, epithet `arctos x maritimus`. Its parents are looked
+/// up in `mdd_map` (keyed `Genus_epithet`). A record that is not a cross but
+/// is linked to an MDD species and mentions a hybrid in its description is
+/// a possible hybrid.
+pub fn detect_hybrid(
+    genus: &str,
+    raw_epithet: &str,
+    description: Option<&str>,
+    mdd_id: Option<u32>,
+    mdd_map: &HashMap<String, u32>,
+) -> HybridInfo {
+    let tokens: Vec<&str> = raw_epithet.split_whitespace().collect();
+    let display_epithet = tokens
+        .iter()
+        .map(|t| if is_cross_token(t) { "×" } else { t })
+        .collect::<Vec<_>>()
+        .join(" ");
+    let sci_name = if genus.is_empty() && display_epithet.is_empty() {
+        None
+    } else {
+        Some(format!("{} {}", genus, display_epithet).trim().to_string())
+    };
+
+    if let Some(pos) = tokens.iter().position(|t| is_cross_token(t)) {
+        let left = &tokens[..pos];
+        let right = &tokens[pos + 1..];
+        let left_name = left.last().map(|e| format!("{}_{}", genus, strip_uncertain(e)));
+        let right_name = match right {
+            [epithet] => Some(format!("{}_{}", genus, strip_uncertain(epithet))),
+            [other_genus, epithet]
+                if other_genus.chars().next().is_some_and(char::is_uppercase) =>
+            {
+                Some(format!("{}_{}", other_genus, strip_uncertain(epithet)))
+            }
+            _ => None,
+        };
+        if left_name.is_some() && right_name.is_some() {
+            let mut parent_ids: Vec<u32> = [left_name, right_name]
+                .into_iter()
+                .flatten()
+                .filter_map(|name| mdd_map.get(&name).copied())
+                .collect();
+            parent_ids.dedup();
+            return HybridInfo {
+                sci_name,
+                status: Some(HYBRID_STATUS_HYBRID.to_string()),
+                parent_ids,
+            };
+        }
+    }
+
+    let status = match (mdd_id, description) {
+        (Some(_), Some(desc)) if HYBRID_DESCRIPTION_RE.is_match(desc) => {
+            Some(HYBRID_STATUS_POSSIBLE.to_string())
+        }
+        _ => None,
+    };
+    HybridInfo {
+        sci_name,
+        status,
+        parent_ids: Vec::new(),
+    }
 }
 
 impl MilMetadata {
@@ -44,6 +149,9 @@ impl MilMetadata {
             is_uncertain_identification: false,
             mdd_id: None,
             orientation: None,
+            mil_sci_name: None,
+            hybrid_status: None,
+            hybrid_parent_ids: Vec::new(),
         }
     }
 }
@@ -164,6 +272,13 @@ impl<'a> MilParser<'a> {
             let mdd_id = mdd_map.get(&scientific_name).cloned();
 
             let description = rec.get("descriptionOfImage").cloned();
+            let hybrid = detect_hybrid(
+                &genus,
+                &raw_epithet,
+                description.as_deref(),
+                mdd_id,
+                mdd_map,
+            );
             let photographer = rec.get("photographer").cloned();
             let location = rec.get("locationWhereImageTaken").cloned();
             let distribution = rec.get("distributionOfSpecies").cloned();
@@ -184,6 +299,9 @@ impl<'a> MilParser<'a> {
                 is_uncertain_identification: is_uncertain,
                 mdd_id,
                 orientation,
+                mil_sci_name: hybrid.sci_name,
+                hybrid_status: hybrid.status,
+                hybrid_parent_ids: hybrid.parent_ids,
             });
         }
 
@@ -651,5 +769,86 @@ mod tests {
         assert_eq!(r2.is_uncertain_identification, true);
         assert_eq!(r2.mdd_id, Some(200));
         assert_eq!(r2.orientation.as_deref(), Some("portrait"));
+        assert_eq!(r2.mil_sci_name.as_deref(), Some("Mus caroli?"));
+        assert_eq!(r2.hybrid_status, None);
+    }
+
+    fn hybrid_mdd_map() -> HashMap<String, u32> {
+        HashMap::from([
+            ("Ursus_arctos".to_string(), 1),
+            ("Ursus_maritimus".to_string(), 2),
+            ("Martes_zibellina".to_string(), 3),
+            ("Lepus_europaeus".to_string(), 4),
+            ("Lama_glama".to_string(), 5),
+            ("Lama_pacos".to_string(), 6),
+            ("Canis_lupus".to_string(), 7),
+        ])
+    }
+
+    #[test]
+    fn test_detect_cross_with_both_parents() {
+        let map = hybrid_mdd_map();
+        let info = detect_hybrid("Ursus", "arctos x maritimus", None, None, &map);
+        assert_eq!(info.sci_name.as_deref(), Some("Ursus arctos × maritimus"));
+        assert_eq!(info.status.as_deref(), Some(HYBRID_STATUS_HYBRID));
+        assert_eq!(info.parent_ids, vec![1, 2]);
+    }
+
+    #[test]
+    fn test_detect_cross_with_genus_on_right_and_missing_parent() {
+        let map = hybrid_mdd_map();
+        let info = detect_hybrid("Ursus", "arctos × Canis lupus", None, None, &map);
+        assert_eq!(info.status.as_deref(), Some(HYBRID_STATUS_HYBRID));
+        assert_eq!(info.parent_ids, vec![1, 7]);
+
+        let info = detect_hybrid("Ursus", "arctos x unknownus", None, None, &map);
+        assert_eq!(info.status.as_deref(), Some(HYBRID_STATUS_HYBRID));
+        assert_eq!(info.parent_ids, vec![1]);
+    }
+
+    #[test]
+    fn test_detect_possible_hybrid_from_description() {
+        let map = hybrid_mdd_map();
+        let info = detect_hybrid(
+            "Martes",
+            "zibellina",
+            Some("Martes zibellina brachyura.  Might be hybrid with Martes melampus."),
+            Some(3),
+            &map,
+        );
+        assert_eq!(info.status.as_deref(), Some(HYBRID_STATUS_POSSIBLE));
+        assert!(info.parent_ids.is_empty());
+
+        let info = detect_hybrid(
+            "Martes",
+            "zibellina",
+            Some("Probably hybridized with another subspecies."),
+            Some(3),
+            &map,
+        );
+        assert_eq!(info.status.as_deref(), Some(HYBRID_STATUS_POSSIBLE));
+    }
+
+    #[test]
+    fn test_detect_ignores_hybridus_and_mixed_groups() {
+        let map = hybrid_mdd_map();
+        let info = detect_hybrid(
+            "Lepus",
+            "europaeus",
+            Some("Lepus europaeus hybridus.  Summer pelage."),
+            Some(4),
+            &map,
+        );
+        assert_eq!(info.status, None);
+
+        let info = detect_hybrid(
+            "Lama",
+            "glama + pacos",
+            Some("Small herd of both Llama and Alpaca (The latter is a complicated hybrid)"),
+            None,
+            &map,
+        );
+        assert_eq!(info.status, None);
+        assert!(info.parent_ids.is_empty());
     }
 }
