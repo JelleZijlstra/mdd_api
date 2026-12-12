@@ -74,11 +74,31 @@ impl CountryStats {
                 continue; // Skip widespread species.
             }
 
-            if species.country_distribution.contains('|') {
-                // Multiple countries distribution.
-                self.parse_multiple_countries(&mut records, &species.country_distribution, species);
-            } else {
-                self.update_record(&species.country_distribution, &mut records, species);
+            // Count a species once per code, preferring a confirmed occurrence.
+            let mut distribution = HashMap::new();
+            for entry in species.country_distribution.split(MDD_LIST_SEPARATOR) {
+                let entry = entry.trim();
+                if entry.is_empty() {
+                    eprintln!("Warning: Empty country name for species ID: {}", species.id);
+                    continue;
+                }
+                let name = entry.trim_end_matches('?').trim();
+                let predicted = entry.ends_with('?');
+                if !country_code::is_known_country_region(name) {
+                    eprintln!("Warning: '{name}' does not match any known country code.");
+                }
+                let code = country_code::get_country_code(name);
+                *distribution.entry(code).or_insert(true) &= predicted;
+            }
+            for (code, predicted) in distribution {
+                records
+                    .entry(code)
+                    .or_insert_with_key(|code| {
+                        CountryRecord::new(
+                            country_code::display_name(code).unwrap_or(code).to_owned(),
+                        )
+                    })
+                    .update(species, predicted);
             }
         }
         self.update_data(&mut records);
@@ -91,7 +111,9 @@ impl CountryStats {
     }
 
     pub fn get_species_list_by_country(&self, country_code: &str) -> Vec<String> {
-        let country_data = self.country_data.get(country_code);
+        let country_data = self
+            .country_data
+            .get(country_code::canonical_code(country_code));
         country_data.map_or(Vec::new(), |country_data| country_data.species_list.clone())
     }
 
@@ -124,52 +146,13 @@ impl CountryStats {
         }
     }
 
-    fn parse_multiple_countries(
-        &mut self,
-        records: &mut HashMap<String, CountryRecord>,
-        distribution: &str,
-        data: &SpeciesData,
-    ) {
-        let countries = distribution.split(MDD_LIST_SEPARATOR);
-        for country in countries {
-            self.update_record(country, records, data);
-        }
-    }
-
-    fn update_record(
-        &mut self,
-        country_name: &str,
-        records: &mut HashMap<String, CountryRecord>,
-        data: &SpeciesData,
-    ) {
-        let country_name = country_name.trim();
-        if country_name.is_empty() {
-            eprintln!(
-                "Warning: Empty country name found in MDD data for species ID: {}. \
-                It could be due to trailing spaces. \
-                 This will be skipped.",
-                data.id
-            );
-            return;
-        }
-        let predicted = country_name.ends_with('?');
-        let country_name = if predicted {
-            country_name.replace("?", "").to_string()
-        } else {
-            country_name.to_string()
-        };
-
-        if !country_code::is_known_country_region(&country_name) {
-            eprintln!(
-                "Warning: '{}' does not match any known country code.",
-                country_name
-            );
-        }
-        let country_code = country_code::get_country_code(&country_name);
-        let record = records
-            .entry(country_code)
-            .or_insert_with(|| CountryRecord::new(country_name));
-        record.update(data, predicted);
+    /// Return numeric IDs for both confirmed and predicted entries.
+    pub fn species_ids(&self, country_code: &str) -> impl Iterator<Item = u32> + '_ {
+        self.country_data
+            .get(country_code::canonical_code(country_code))
+            .into_iter()
+            .flat_map(|country| &country.species_list)
+            .filter_map(|id| id.trim_end_matches('?').parse().ok())
     }
 }
 
