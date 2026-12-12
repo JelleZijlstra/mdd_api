@@ -104,8 +104,7 @@ mdd unpack --input MDD.zip --output ./out --append-diff ./previous-diffs.json.gz
 
 #### Filter by Country
 
-Use `filter country` to extract species by MDD region code. Look up codes in
-`country_region_code.json`. Each code selects only its own distribution records.
+Use the `filter country` subcommand to extract species by country code from an MDD zip file. Use the country or region code from `country_region_code.json`.
 
 ```powershell
 # Filter species by country (e.g., Indonesia) and output JSON to ./out

@@ -311,7 +311,7 @@ pub const NON_STANDARD_COUNTRY_CODES: [(&str, &str); 50] = [
     ("WF", "Wallis & Futuna"),
 ];
 
-/// Additional names and codes used in MDD distributions.
+/// List of non-country region names that were commented out above.
 pub const KNOWN_REGION_NAMES: [(&str, &str); 32] = [
     ("ALS", "Alaska"),
     ("AND", "Andaman Islands"),
@@ -431,11 +431,17 @@ lazy_static::lazy_static! {
     };
 }
 
-/// Returns the MDD code, falling back to the input for unrecognized names.
+/// Gets the MDD code for a given country or region name.
+/// If the country name is not found in the standard or non-standard maps,
+/// it returns the country name as a fallback.
 pub fn get_country_code(country_name: &str) -> String {
+    // If not found, check the non-standard country map
     if let Some(code) = ALL_COUNTRY_REGION_MAP.get(country_name) {
         code.to_string()
     } else {
+        // If still not found, return the country name as is
+        // This is useful for cases where the country name is not in the list
+        // and we want to keep it as a fallback.
         country_name.to_string()
     }
 }
