@@ -312,7 +312,7 @@ pub const NON_STANDARD_COUNTRY_CODES: [(&str, &str); 50] = [
 ];
 
 /// List of non-country region names that were commented out above.
-pub const KNOWN_REGION_NAMES: [(&str, &str); 16] = [
+pub const KNOWN_REGION_NAMES: [(&str, &str); 32] = [
     ("ALS", "Alaska"),
     ("AND", "Andaman Islands"),
     ("AZO", "Azores"),
@@ -329,6 +329,22 @@ pub const KNOWN_REGION_NAMES: [(&str, &str); 16] = [
     ("STE", "Sint Eustatius"),
     ("SGS", "South Georgia & the South Sandwich Islands"),
     ("WAF", "Wallis & Futuna"),
+    ("ACI", "Ashmore and Cartier Islands"),
+    ("UM-81", "Baker Island"),
+    ("IO", "Chagos Archipelago"),
+    ("CP", "Clipperton Island"),
+    ("CSI", "Coral Sea Islands"),
+    ("UM-84", "Howland Island"),
+    ("NO-22", "Jan Mayen"),
+    ("UM-86", "Jarvis Island"),
+    ("UM-67", "Johnston Atoll"),
+    ("UM-89", "Kingman Reef"),
+    ("UM-71", "Midway Atoll"),
+    ("UM-76", "Navassa Island"),
+    ("UM-95", "Palmyra Atoll"),
+    ("NO-21", "Svalbard"),
+    ("TA", "Tristan da Cunha"),
+    ("UM-79", "Wake Island"),
 ];
 
 pub const US_STATE_NAMES: [&str; 50] = [
@@ -399,7 +415,7 @@ lazy_static::lazy_static! {
             .collect()
     };
 
-    /// A static map that maps known region names to their respective alpha-2 codes.
+    /// A static map that maps known region names to MDD codes.
     static ref KNOWN_REGION_MAP: HashMap<String, String> = {
         KNOWN_REGION_NAMES.iter()
             .map(|&(code, name)| (name.to_string(), code.to_string()))
@@ -415,7 +431,7 @@ lazy_static::lazy_static! {
     };
 }
 
-/// Gets the alpha-2 country code for a given country name.
+/// Gets the MDD code for a given country or region name.
 /// If the country name is not found in the standard or non-standard maps,
 /// it returns the country name as a fallback.
 pub fn get_country_code(country_name: &str) -> String {
@@ -455,10 +471,13 @@ pub struct CountryRegionCode {
 impl CountryRegionCode {
     pub fn new() -> Self {
         let region_to_code = get_country_region_map().clone();
-        let code_to_region = region_to_code
+        let mut code_to_region: HashMap<_, _> = region_to_code
             .iter()
             .map(|(k, v)| (v.clone(), k.clone()))
             .collect();
+        // Choose a stable display name when multiple names share a code.
+        code_to_region.insert("IO".into(), "Chagos Archipelago".into());
+        code_to_region.insert("SH".into(), "Saint Helena".into());
         Self {
             region_to_code,
             code_to_region,
