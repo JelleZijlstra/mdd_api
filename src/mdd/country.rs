@@ -18,7 +18,6 @@ use std::{
     path::Path,
 };
 
-use regex::Regex;
 use serde::{Deserialize, Serialize};
 
 use crate::{
@@ -276,9 +275,4 @@ impl CountryRecord {
     fn add_genus(&mut self, genus: String) {
         self.genera.insert(genus);
     }
-}
-
-// We create lazy static regex to match country codes.
-lazy_static::lazy_static! {
-    static ref COUNTRY_CODE_REGEX: Regex = Regex::new(r"^[A-Z]{2}$").expect("Failed to compile country code regex");
 }
