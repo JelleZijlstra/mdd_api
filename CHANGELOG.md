@@ -2,7 +2,11 @@
 
 > NOTE: Early version history (<= 0.3.x) reconstructed retroactively from commit messages; some granular changes may be grouped.
 
-## [0.12.0] - Unreleased
+## [0.12.1] - 2026-12-14
+
+- Chores: Upgrade dependencies and migrate chrono to jiff.
+
+## [0.12.0] - 2026-12-12
 
 - Added: Recognize outlying territories in country lookups (e.g., Svalbard, Jan Mayen, Chagos Archipelago, Clipperton Island, Tristan da Cunha, and the U.S. Minor Outlying Islands), using their MDD codes.
 - Changed: Use stable display names for codes shared by multiple region names (`IO` → Chagos Archipelago, `SH` → Saint Helena).
