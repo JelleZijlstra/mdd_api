@@ -1,12 +1,9 @@
-use std::path::Path;
+use std::{collections::HashSet, path::Path};
 
 use crate::{
     cli::args::FilterByCountryArgs,
     helper::types::OutputFormat,
-    mdd::{
-        country::{CountryData, CountryStats},
-        species::SpeciesData,
-    },
+    mdd::{country::CountryStats, species::SpeciesData},
     parser::zip::MddArchive,
     writer::species::SpeciesWriter,
 };
@@ -70,24 +67,17 @@ impl<'a> FilterByCountry<'a> {
         // return mdd_data;
     }
 
-    fn get_country_species_list(&self, data: &[SpeciesData]) -> Vec<String> {
+    fn get_country_species_list(&self, data: &[SpeciesData]) -> HashSet<u32> {
         let mut country_data = CountryStats::new();
         country_data.parse_country_data(data);
-        country_data
-            .country_data
-            .retain(|code, _| self.country_codes.contains(code));
         // We only care about list of mdd ids for the countries.
         // This list is stored as in the CountryData struct as species_list.
         // We will collect all for all the countries into a single list.
-        let mut filtered_ids: Vec<String> = Vec::new();
-        country_data
-            .country_data
-            .values()
-            .for_each(|country: &CountryData| {
-                filtered_ids.extend(country.species_list.iter().cloned());
-            });
-        filtered_ids.sort();
-        filtered_ids.dedup();
+        let filtered_ids: HashSet<u32> = self
+            .country_codes
+            .iter()
+            .flat_map(|code| country_data.species_ids(code))
+            .collect();
         println!(
             "Filtered species records for countries {:?}: {}",
             self.country_codes,
@@ -96,8 +86,8 @@ impl<'a> FilterByCountry<'a> {
         filtered_ids
     }
 
-    fn filter_species_data_by_ids(&self, data: &mut Vec<SpeciesData>, filtered_ids: &[String]) {
-        data.retain(|species| filtered_ids.contains(&species.id.to_string()));
+    fn filter_species_data_by_ids(&self, data: &mut Vec<SpeciesData>, filtered_ids: &HashSet<u32>) {
+        data.retain(|species| filtered_ids.contains(&species.id));
     }
 
     fn write_filtered_data(&self, data: &[SpeciesData]) {

@@ -148,7 +148,12 @@ impl StateRecord {
             total_genus: self.genera.len() as u32,
             total_living_species: self.living_species.len() as u32,
             total_extinct_species: self.extinct_species.len() as u32,
-            species_list: self.living_species.iter().cloned().collect(),
+            species_list: self
+                .living_species
+                .iter()
+                .chain(&self.extinct_species)
+                .cloned()
+                .collect(),
         }
     }
 }

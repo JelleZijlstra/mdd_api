@@ -258,25 +258,16 @@ pub const COUNTRY_AND_CODES: [(&str, &str); 249] = [
 ];
 
 // Country names found in the MDD data that are not in the ISO list.
-pub const NON_STANDARD_COUNTRY_CODES: [(&str, &str); 50] = [
-    ("IN", "Andaman and Nicobar Islands"),
-    ("IN", "Andaman Islands"),
+pub const NON_STANDARD_COUNTRY_CODES: [(&str, &str); 34] = [
     ("IR", "Iran"),
-    ("PT", "Azores"),
-    ("PT", "Madeira"),
-    ("EC", "Galápagos Islands"),
     ("FK", "Falkland Islands"),
     ("TF", "French Southern and Antarctic Lands"),
     ("CV", "Cape Verde"),
     ("CI", "Cote d'Ivoire"),
-    ("CI", "Côte d'Ivoire"),
     ("ST", "São Tomé and Príncipe"),
-    ("ST", "São Tomé & Príncipe"),
     ("SX", "Sint Maarten"),
     ("MP", "Northern Marianas"),
-    ("AG", "Antigua & Barbuda"),
     ("BO", "Bolivia"),
-    ("BA", "Bosnia & Herzegovina"),
     ("VG", "British Virgin Islands"),
     ("BN", "Brunei"),
     ("CZ", "Czech Republic"),
@@ -291,44 +282,33 @@ pub const NON_STANDARD_COUNTRY_CODES: [(&str, &str); 50] = [
     ("CG", "Republic of the Congo"),
     ("RU", "Russia"),
     ("SH", "Saint Helena"),
-    ("KN", "Saint Kitts & Nevis"),
     ("MF", "Saint Martin"),
-    ("VC", "Saint Vincent & the Grenadines"),
     ("KR", "South Korea"),
     ("SY", "Syria"),
     ("TW", "Taiwan"),
     ("TZ", "Tanzania"),
-    ("TT", "Trinidad & Tobago"),
-    ("TC", "Turks & Caicos Islands"),
     ("US", "United States"),
     ("VI", "United States Virgin Islands"),
     ("VE", "Venezuela"),
     ("VN", "Vietnam"),
     ("FO", "Faroe"),
     ("AC", "Ascension"),
-    ("RE", "Reunion"),
-    ("GS", "South Georgia & the South Sandwich Islands"),
-    ("WF", "Wallis & Futuna"),
 ];
 
-/// List of non-country region names that were commented out above.
-pub const KNOWN_REGION_NAMES: [(&str, &str); 32] = [
+/// Distribution units with their own MDD codes.
+pub const KNOWN_REGION_NAMES: [(&str, &str); 30] = [
     ("ALS", "Alaska"),
     ("AND", "Andaman Islands"),
     ("AZO", "Azores"),
     ("BON", "Bonaire"),
     ("CNY", "Canary Islands"),
     ("COC", "Cocos Islands"),
-    ("GAL", "Galapagos"),
     ("KER", "Kerguelen Islands"),
     ("MAD", "Madeira"),
     ("NIC", "Nicobar Islands"),
     ("PEI", "Prince Edward Islands"),
-    ("REU", "Reunion"),
     ("SAB", "Saba"),
     ("STE", "Sint Eustatius"),
-    ("SGS", "South Georgia & the South Sandwich Islands"),
-    ("WAF", "Wallis & Futuna"),
     ("ACI", "Ashmore and Cartier Islands"),
     ("UM-81", "Baker Island"),
     ("IO", "Chagos Archipelago"),
@@ -345,9 +325,27 @@ pub const KNOWN_REGION_NAMES: [(&str, &str); 32] = [
     ("NO-21", "Svalbard"),
     ("TA", "Tristan da Cunha"),
     ("UM-79", "Wake Island"),
+    ("IN-ANI", "Andaman and Nicobar Islands"),
+    ("EC-GAL", "Galápagos Islands"),
 ];
 
-pub const US_STATE_NAMES: [&str; 50] = [
+// Additional accepted spellings do not override the canonical display name.
+const ALIASES: [(&str, &str); 12] = [
+    ("ST", "São Tomé & Príncipe"),
+    ("AG", "Antigua & Barbuda"),
+    ("BA", "Bosnia & Herzegovina"),
+    ("KN", "Saint Kitts & Nevis"),
+    ("VC", "Saint Vincent & the Grenadines"),
+    ("TT", "Trinidad & Tobago"),
+    ("TC", "Turks & Caicos Islands"),
+    ("RE", "Reunion"),
+    ("GS", "South Georgia & the South Sandwich Islands"),
+    ("WF", "Wallis & Futuna"),
+    ("EC-GAL", "Galapagos"),
+    ("COC", "Cocos (Keeling) Islands"),
+];
+
+pub const US_STATE_NAMES: [&str; 51] = [
     "Alabama",
     "Alaska",
     "Arizona",
@@ -356,9 +354,10 @@ pub const US_STATE_NAMES: [&str; 50] = [
     "Colorado",
     "Connecticut",
     "Delaware",
+    "District of Columbia",
     "Florida",
     "Georgia",
-    "Hawai'i",
+    "Hawaii",
     "Idaho",
     "Illinois",
     "Indiana",
@@ -427,8 +426,32 @@ lazy_static::lazy_static! {
         let mut map = COUNTRY_MAP.clone();
         map.extend(NON_STANDARD_COUNTRY_MAP.clone());
         map.extend(KNOWN_REGION_MAP.clone());
+        map.extend(ALIASES.iter().map(|&(code, name)| (name.into(), code.into())));
         map
     };
+
+    static ref DISPLAY_NAMES: HashMap<String, String> = COUNTRY_AND_CODES.iter()
+        .chain(&NON_STANDARD_COUNTRY_CODES)
+        .chain(&KNOWN_REGION_NAMES)
+        .filter(|&&(code, name)| ALL_COUNTRY_REGION_MAP[name] == code)
+        .map(|&(code, name)| (code.to_string(), name.to_string()))
+        .collect();
+}
+
+pub fn display_name(code: &str) -> Option<&'static str> {
+    DISPLAY_NAMES.get(code).map(String::as_str)
+}
+
+/// Normalize legacy codes in filters without creating duplicate country records.
+pub fn canonical_code(code: &str) -> &str {
+    match code {
+        "GAL" => "EC-GAL",
+        "CC" => "COC",
+        "REU" => "RE",
+        "SGS" => "GS",
+        "WAF" => "WF",
+        _ => code,
+    }
 }
 
 /// Gets the MDD code for a given country or region name.
@@ -438,6 +461,8 @@ pub fn get_country_code(country_name: &str) -> String {
     // If not found, check the non-standard country map
     if let Some(code) = ALL_COUNTRY_REGION_MAP.get(country_name) {
         code.to_string()
+    } else if US_STATE_NAMES.contains(&country_name) || country_name == "Hawai'i" {
+        "US".to_string()
     } else {
         // If still not found, return the country name as is
         // This is useful for cases where the country name is not in the list
@@ -449,7 +474,7 @@ pub fn get_country_code(country_name: &str) -> String {
 /// Utility function to check if a country name is in the standard list.
 /// Match U.S states to United States for consistency.
 pub fn is_known_country_region(country_name: &str) -> bool {
-    let country_name = if US_STATE_NAMES.contains(&country_name) {
+    let country_name = if US_STATE_NAMES.contains(&country_name) || country_name == "Hawai'i" {
         "United States"
     } else {
         country_name
@@ -471,13 +496,7 @@ pub struct CountryRegionCode {
 impl CountryRegionCode {
     pub fn new() -> Self {
         let region_to_code = get_country_region_map().clone();
-        let mut code_to_region: HashMap<_, _> = region_to_code
-            .iter()
-            .map(|(k, v)| (v.clone(), k.clone()))
-            .collect();
-        // Choose a stable display name when multiple names share a code.
-        code_to_region.insert("IO".into(), "Chagos Archipelago".into());
-        code_to_region.insert("SH".into(), "Saint Helena".into());
+        let code_to_region = DISPLAY_NAMES.clone();
         Self {
             region_to_code,
             code_to_region,
@@ -489,7 +508,7 @@ impl CountryRegionCode {
     }
 
     pub fn get_region(&self, code: &str) -> Option<&String> {
-        self.code_to_region.get(code)
+        self.code_to_region.get(canonical_code(code))
     }
 
     pub fn to_json(&self) -> String {

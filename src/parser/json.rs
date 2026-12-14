@@ -1,4 +1,5 @@
 use std::{
+    collections::HashSet,
     fs,
     path::{Path, PathBuf},
 };
@@ -164,10 +165,10 @@ impl<'a> JsonParser<'a> {
     }
 
     fn parse_usa_data(&self, mdd_data: &[SpeciesData], country_stats: &CountryStats) -> String {
-        let species_list = country_stats.get_species_list_by_country("US");
+        let species_list: HashSet<_> = country_stats.species_ids("US").collect();
         let usa_data: Vec<&SpeciesData> = mdd_data
             .iter()
-            .filter(|species| species_list.contains(&species.id.to_string()))
+            .filter(|species| species_list.contains(&species.id))
             .collect();
         let mut usa_stats = UsaStats::new();
         usa_stats.from_country_data(&usa_data);
