@@ -4,7 +4,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use chrono::DateTime;
+use jiff::{Timestamp, tz::TimeZone};
 use regex::Regex;
 
 use crate::{
@@ -238,11 +238,15 @@ impl<'a> JsonParser<'a> {
             }
         }
         let file_meta = fs::metadata(self.input_path).expect("Failed to read file metadata");
-        let modified_time = file_meta
+        let created = file_meta
             .created()
-            .expect("Failed to get file modified time");
-        let date = DateTime::<chrono::Local>::from(modified_time);
-        date.format("%B %e, %Y").to_string()
+            .expect("Failed to get file creation time");
+        let timestamp = Timestamp::try_from(created).expect("File creation time is out of range");
+        Self::format_release_date(timestamp, TimeZone::system())
+    }
+
+    fn format_release_date(timestamp: Timestamp, zone: TimeZone) -> String {
+        timestamp.to_zoned(zone).strftime("%B %e, %Y").to_string()
     }
 
     /// Limits the number of MDD data records.
@@ -320,6 +324,16 @@ impl<'a> JsonParser<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fallback_date_uses_local_day_and_space_padded_format() {
+        let timestamp = "2026-08-02T01:00:00Z".parse::<Timestamp>().unwrap();
+        let zone = TimeZone::fixed(jiff::tz::offset(-4));
+        assert_eq!(
+            JsonParser::format_release_date(timestamp, zone),
+            "August  1, 2026"
+        );
+    }
 
     #[test]
     fn test_json_parser_metadata_remarks_and_doi() {
