@@ -49,6 +49,7 @@ pub struct SynonymData {
     authority_page: String,
     authority_link: String,
     authority_page_link: String,
+    #[serde(default)]
     unchecked_authority_page_link: String,
     old_type_locality: String,
     original_type_locality: String,
@@ -70,6 +71,7 @@ pub struct SynonymData {
     subspecific_epithet: String,
     variant_of: String,
     senior_homonym: String,
+    #[serde(default)]
     variant_name_citations: String,
     name_usages: String,
     comments: String,
@@ -209,8 +211,12 @@ mod tests {
     /// A CSV with [HEADER] and one row per entry, filling columns not given
     /// with empty values.
     fn csv(rows: &[&[(&str, &str)]]) -> String {
-        let columns: Vec<&str> = HEADER.split(',').collect();
-        let mut csv = format!("{HEADER}\n");
+        csv_with_header(HEADER, rows)
+    }
+
+    fn csv_with_header(header: &str, rows: &[&[(&str, &str)]]) -> String {
+        let columns: Vec<&str> = header.split(',').collect();
+        let mut csv = format!("{header}\n");
         for row in rows {
             let values: Vec<&str> = columns
                 .iter()
@@ -279,6 +285,48 @@ mod tests {
         );
         let back: SynonymData = serde_json::from_str(&numeric).unwrap();
         assert_eq!(back.authority_parentheses, Some(1));
+    }
+
+
+    #[test]
+    fn test_retired_columns_can_be_missing() {
+        let variant = "MDD_variant_name_citations";
+        let unchecked = "MDD_unchecked_authority_page_link";
+        let rows: &[&[(&str, &str)]] = &[&[
+            ("MDD_syn_ID", "100014411"),
+            ("Hesp_id", "1"),
+            ("MDD_species_id", "1000001"),
+            ("MDD_name_usages", "historical name usage"),
+            ("MDD_authority_page_link", "https://example.org/page"),
+            (variant, "legacy citation"),
+            (unchecked, "https://example.org/unchecked"),
+        ]];
+        for omitted in [&[variant][..], &[unchecked][..], &[variant, unchecked][..]] {
+            let header = HEADER
+                .split(',')
+                .filter(|column| !omitted.contains(column))
+                .collect::<Vec<_>>()
+                .join(",");
+            let records = SynonymData::new().from_csv(&csv_with_header(&header, rows));
+            assert_eq!(records.len(), 1, "missing columns: {omitted:?}");
+            let row = &records[0];
+            assert_eq!(row.syn_id, 100014411);
+            assert_eq!(row.name_usages, "historical name usage");
+            assert_eq!(row.authority_page_link, "https://example.org/page");
+            if omitted.contains(&variant) {
+                assert!(row.variant_name_citations.is_empty());
+            } else {
+                assert_eq!(row.variant_name_citations, "legacy citation");
+            }
+            if omitted.contains(&unchecked) {
+                assert!(row.unchecked_authority_page_link.is_empty());
+            } else {
+                assert_eq!(
+                    row.unchecked_authority_page_link,
+                    "https://example.org/unchecked"
+                );
+            }
+        }
     }
 
     #[test]
